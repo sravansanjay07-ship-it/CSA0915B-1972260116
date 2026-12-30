@@ -1,0 +1,212 @@
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.*;
+import java.util.function.Supplier;
+
+public class Q10 {
+    private static int passed, total;
+
+    private static void check(String id, String input, String expected, Supplier<Object> action) {
+        String actual;
+        try {
+            actual = String.valueOf(action.get());
+        } catch (RuntimeException e) {
+            actual = e.getMessage();
+        }
+        boolean ok = expected.equals(actual);
+        total++;
+        if (ok) passed++;
+        System.out.println(id + "|" + input + "|" + expected + "|" + actual + "|" + (ok ? "PASS" : "FAIL"));
+    }
+
+    public static void main(String[] args) {
+        ClinicService c = new ClinicService(new SubsidisedFee());
+        Doctor d = new Doctor("D01", "Meena", "General", new BigDecimal("300"), "09:00", "09:30");
+        Patient walk = new WalkInPatient("P001", "Ravi", 25);
+        Patient senior = new WalkInPatient("P002", "Lakshmi", 68);
+        Patient emergency = new EmergencyPatient("P003", "Kumar", 40);
+        Patient tele = new AppointmentPatient("P004", "Asha", 30);
+        tele.setSubsidyEligible(true);
+
+        check("T01", "Register P001", "1", () -> c.register(walk));
+        check("T02", "Register P002, age 68", "2", () -> c.register(senior));
+        check("T03", "Register emergency P003", "3", () -> c.register(emergency));
+        check("T04", "Register P004", "4", () -> c.register(tele));
+        check("T05", "Duplicate P001", "Duplicate patient ID", () -> c.register(walk));
+        check("T06", "Age 0 (boundary)", "0", () -> new WalkInPatient("B1", "Baby", 0).getAge());
+        check("T07", "Age 120 (boundary)", "120", () -> new WalkInPatient("B2", "Old", 120).getAge());
+        check("T08", "Age 121", "Invalid age", () -> new WalkInPatient("B3", "X", 121));
+        check("T09", "Blank ID", "Blank ID", () -> new WalkInPatient(" ", "X", 20));
+        check("T10", "Negative fee", "Negative or missing fee",
+                () -> { d.setFee(new BigDecimal("-1")); return "accepted"; });
+        check("T11", "Book P001 in person", "09:00", () -> c.book("P001", d, Mode.IN_PERSON).slot());
+        check("T12", "Book P004 tele", "09:30", () -> c.book("P004", d, Mode.TELE).slot());
+        check("T13", "Book when full", "No slot available", () -> c.book("P002", d, Mode.IN_PERSON));
+        check("T14", "Unknown patient", "Unknown patient", () -> c.book("Z9", d, Mode.TELE));
+        check("T15", "Next patient", "P003", () -> c.callNext().getId());
+        check("T16", "Next patient", "P002", () -> c.callNext().getId());
+        check("T17", "Next patient", "P001", () -> c.callNext().getId());
+        check("T18", "Empty queue", "null", () -> c.callNext());
+        check("T19", "Bill, not eligible", "300.00",
+                () -> c.bill(new Appointment(walk, d, "09:00", Mode.IN_PERSON)));
+        check("T20", "Bill, subsidised tele", "150.00",
+                () -> c.bill(new Appointment(tele, d, "09:30", Mode.TELE)));
+        System.out.println("Passed " + passed + "/" + total);
+        System.out.println(c.dailySummary());
+    }
+}
+
+abstract class Patient {
+    private final String id;
+    private final String name;
+    private int age;
+    private boolean subsidyEligible;
+
+    protected Patient(String id, String name, int age) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Blank ID");
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Blank name");
+        this.id = id;
+        this.name = name;
+        setAge(age);
+    }
+    public final String getId() { return id; }
+    public String getName() { return name; }
+    public int getAge() { return age; }
+    public void setAge(int age) {
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Invalid age");
+        this.age = age;
+    }
+    public boolean isSubsidyEligible() { return subsidyEligible; }
+    public void setSubsidyEligible(boolean value) { subsidyEligible = value; }
+
+    public int calculatePriority() { return age >= 60 ? 50 : basePriority(); }
+    protected abstract int basePriority();
+}
+
+class WalkInPatient extends Patient {
+    public WalkInPatient(String id, String name, int age) { super(id, name, age); }
+    @Override protected int basePriority() { return 10; }
+}
+
+class AppointmentPatient extends Patient {
+    public AppointmentPatient(String id, String name, int age) { super(id, name, age); }
+    @Override protected int basePriority() { return 30; }
+}
+
+class EmergencyPatient extends Patient {
+    public EmergencyPatient(String id, String name, int age) { super(id, name, age); }
+    @Override protected int basePriority() { return 100; }
+    @Override public int calculatePriority() { return 100; }
+}
+
+class Doctor {
+    private final String id, name, specialisation;
+    private BigDecimal fee;
+    private final String[] slots;
+    private final String[] bookedBy;
+
+    public Doctor(String id, String name, String specialisation, BigDecimal fee, String... slots) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Blank ID");
+        this.id = id;
+        this.name = name;
+        this.specialisation = specialisation;
+        setFee(fee);
+        this.slots = slots.clone();
+        this.bookedBy = new String[slots.length];
+    }
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public String getSpecialisation() { return specialisation; }
+    public BigDecimal getFee() { return fee; }
+    public void setFee(BigDecimal fee) {
+        if (fee == null || fee.signum() < 0) throw new IllegalArgumentException("Negative or missing fee");
+        this.fee = fee;
+    }
+    public int slotCount() { return slots.length; }
+    public String slotAt(int i) { return slots[i]; }
+    public boolean isFree(int i) { return bookedBy[i] == null; }
+    public void book(int i, String patientId) {
+        if (!isFree(i)) throw new IllegalStateException("Slot already booked");
+        bookedBy[i] = patientId;
+    }
+}
+
+enum Mode { IN_PERSON, TELE }
+
+record Appointment(Patient patient, Doctor doctor, String slot, Mode mode) { }
+
+interface FeePolicy {
+    BigDecimal apply(Patient patient, BigDecimal fee);
+}
+
+class SubsidisedFee implements FeePolicy {
+    @Override public BigDecimal apply(Patient p, BigDecimal fee) {
+        BigDecimal rate = p.isSubsidyEligible() ? new BigDecimal("0.50") : BigDecimal.ONE;
+        return fee.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+    }
+}
+
+class ClinicService {
+    private final Map<String, Patient> patients = new HashMap<>();
+    private final Map<String, Integer> tokens = new HashMap<>();
+    private final List<Patient> queue = new ArrayList<>();
+    private final List<Appointment> appointments = new ArrayList<>();
+    private final FeePolicy policy;
+    private BigDecimal billed = BigDecimal.ZERO;
+    private int nextToken = 1;
+
+    public ClinicService(FeePolicy policy) { this.policy = policy; }
+
+    public int register(Patient p) {
+        if (patients.putIfAbsent(p.getId(), p) != null)
+            throw new IllegalArgumentException("Duplicate patient ID");
+        tokens.put(p.getId(), nextToken);
+        queue.add(p);
+        return nextToken++;
+    }
+
+    public Appointment book(String patientId, Doctor d, Mode mode) {
+        Patient p = find(patientId);
+        for (int i = 0; i < d.slotCount(); i++) {
+            if (!d.isFree(i) || busy(p, d.slotAt(i))) continue;
+            d.book(i, p.getId());
+            Appointment a = new Appointment(p, d, d.slotAt(i), mode);
+            appointments.add(a);
+            if (mode == Mode.TELE) queue.remove(p);   // not in the physical queue
+            return a;
+        }
+        throw new IllegalStateException("No slot available");
+    }
+
+    private boolean busy(Patient p, String slot) {
+        for (Appointment a : appointments)
+            if (a.patient() == p && a.slot().equals(slot)) return true;
+        return false;
+    }
+
+    public Patient callNext() {
+        Patient best = null;
+        for (Patient p : queue)
+            if (best == null || p.calculatePriority() > best.calculatePriority())
+                best = p;                            // list order breaks ties
+        if (best != null) queue.remove(best);
+        return best;
+    }
+
+    public BigDecimal bill(Appointment a) {
+        BigDecimal amount = policy.apply(a.patient(), a.doctor().getFee());
+        billed = billed.add(amount);
+        return amount;
+    }
+
+    public String dailySummary() {
+        return "Registered=" + patients.size() + ", Appointments=" + appointments.size()
+                + ", Waiting=" + queue.size() + ", Billed=Rs." + billed;
+    }
+
+    private Patient find(String id) {
+        Patient p = patients.get(id);
+        if (p == null) throw new IllegalArgumentException("Unknown patient");
+        return p;
+    }
+}
