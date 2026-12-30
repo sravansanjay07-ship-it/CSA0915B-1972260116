@@ -1,0 +1,40 @@
+import java.util.HashSet;
+import java.util.Objects;
+
+public class Q7 {
+    static double fee(double base) { return base; }                       // overloading
+    static double fee(double base, double discount) { return base - discount; }
+
+    public static void main(String[] args) {
+        Patient[] list = { new Patient("P001"), new Senior("P002"), new Emergency("P003") };
+        for (Patient p : list)
+            System.out.println(p.id + " priority=" + p.calculatePriority());
+        System.out.println(fee(300) + " / " + fee(300, 50));
+        System.out.println("equals: " + new Patient("P001").equals(new Patient("P001")));
+        HashSet<Patient> set = new HashSet<>();
+        set.add(new Patient("P001"));
+        set.add(new Patient("P001"));
+        System.out.println("set size: " + set.size());
+    }
+}
+
+class Patient {
+    final String id;
+    Patient(String id) { this.id = id; }
+    int calculatePriority() { return 10; }
+    public final String getId() { return id; }
+    @Override public boolean equals(Object o) {
+        return this == o || (o instanceof Patient p && id.equals(p.id));
+    }
+    @Override public int hashCode() { return Objects.hash(id); }
+}
+
+class Senior extends Patient {
+    Senior(String id) { super(id); }
+    @Override int calculatePriority() { return 50; }
+}
+
+class Emergency extends Patient {
+    Emergency(String id) { super(id); }
+    @Override int calculatePriority() { return 100; }
+}
