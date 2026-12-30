@@ -1,0 +1,73 @@
+public class Q4 {
+    public static void main(String[] args) {
+        Patient p = new Patient("P001", "Ravi", 67);
+        Doctor d = new Doctor("D01", "Meena", "General", 300);
+        Appointment a = new Appointment(p, d, "09:30");
+        Bill b = new Bill(a);
+        System.out.println(a.summary() + ", amount=" + b.total());
+        try {
+            new Patient("", "X", 20);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Rejected: " + e.getMessage());
+        }
+    }
+}
+
+class Person {
+    protected final String name;
+    Person(String name) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Blank name");
+        this.name = name;
+    }
+}
+
+class Patient extends Person {
+    private final String id;
+    private final int age;
+    Patient(String id, String name) { this(id, name, 30); }   // overloaded
+    Patient(String id, String name, int age) {
+        super(name);
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Blank ID");
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Invalid age");
+        this.id = id;
+        this.age = age;
+    }
+    String getId() { return id; }
+    int getAge() { return age; }
+}
+
+class Doctor extends Person {
+    private final String id, specialisation;
+    private final double fee;
+    Doctor(String id, String name, String specialisation, double fee) {
+        super(name);
+        if (fee < 0) throw new IllegalArgumentException("Negative fee");
+        this.id = id;
+        this.specialisation = specialisation;
+        this.fee = fee;
+    }
+    double getFee() { return fee; }
+}
+
+class Appointment {
+    private final Patient patient;
+    private final Doctor doctor;
+    private final String time;
+    Appointment(Patient patient, Doctor doctor, String time) {
+        if (patient == null || doctor == null || time == null)
+            throw new IllegalArgumentException("Missing detail");
+        this.patient = patient;
+        this.doctor = doctor;
+        this.time = time;
+    }
+    Doctor getDoctor() { return doctor; }
+    String summary() { return patient.getId() + " with Dr. " + doctor.name + " at " + time; }
+}
+
+class Bill {
+    private final Appointment appointment;
+    private boolean paid;
+    Bill(Appointment appointment) { this.appointment = appointment; }
+    double total() { return appointment.getDoctor().getFee(); }
+    void markPaid() { paid = true; }
+}
