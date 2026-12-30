@@ -1,0 +1,41 @@
+public class Q6 {
+    public static void main(String[] args) {
+        new EmergencyPatient("P003", "Kumar", "Chest pain");
+        new AppointmentPatient("P002", "Asha", "09:30");
+        new WalkInPatient("P001", "Ravi");
+    }
+}
+
+class Patient {
+    protected final String id, name;
+    Patient(String id, String name) {
+        this.id = id;
+        this.name = name;
+        System.out.println("1. Patient constructor: " + id);
+    }
+}
+
+class WalkInPatient extends Patient {
+    WalkInPatient(String id, String name) {
+        super(id, name);
+        System.out.println("2. WalkInPatient constructor");
+    }
+}
+
+class AppointmentPatient extends Patient {
+    private final String slot;
+    AppointmentPatient(String id, String name, String slot) {
+        super(id, name);
+        this.slot = slot;
+        System.out.println("2. AppointmentPatient constructor, slot " + slot);
+    }
+}
+
+class EmergencyPatient extends Patient {
+    private final String condition;
+    EmergencyPatient(String id, String name, String condition) {
+        super(id, name);
+        this.condition = condition;
+        System.out.println("2. EmergencyPatient constructor, " + condition);
+    }
+}
