@@ -1,0 +1,28 @@
+public class Q5 {
+    public static void main(String[] args) {
+        Branch north = new Branch("NORTH");
+        Branch south = new Branch("SOUTH");
+        System.out.println(north.nextToken());
+        System.out.println(north.nextToken());
+        System.out.println(south.nextToken());
+        System.out.println("Total tokens: " + Branch.getTotalIssued());
+        Branch ref = north;      // second reference to the same object
+        north = null;            // object still reachable through ref
+        System.out.println(ref.nextToken());
+        ref = null;              // now eligible for garbage collection
+    }
+}
+
+class Branch {
+    private static int totalIssued;          // shared by all objects
+    private final String code;
+    private int sequence;                    // one per branch
+    Branch(String code) { this.code = code; }
+    synchronized String nextToken() {
+        sequence++;
+        countOne();
+        return code + "-" + sequence;
+    }
+    private static synchronized void countOne() { totalIssued++; }
+    static synchronized int getTotalIssued() { return totalIssued; }
+}
