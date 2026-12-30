@@ -1,0 +1,14 @@
+public class Q1 {
+    public static void main(String[] args) {
+        String[][] classes = {
+            {"Patient", "holds identity, age and category"},
+            {"Doctor", "holds specialisation, fee and time slots"},
+            {"Appointment", "links one patient, one doctor and one slot"},
+            {"Bill", "calculates amount and payment status"},
+            {"QueueService", "issues tokens and picks the next patient"},
+            {"ClinicService", "registers, books and bills"}
+        };
+        for (String[] c : classes)
+            System.out.println(c[0] + " -> " + c[1]);
+    }
+}
