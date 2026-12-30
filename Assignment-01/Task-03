@@ -1,0 +1,31 @@
+public class Q3 {
+    static int allocate(String[] slots, String id) {
+        if (id == null || id.isBlank()) return -1;
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i] != null) continue;      // occupied: skip
+            slots[i] = id;
+            return i;
+        }
+        return -1;                               // no free slot
+    }
+
+    static int selectNext(int[] priority, int[] token, int count) {
+        int best = -1;
+        for (int i = 0; i < count; i++) {
+            if (best == -1 || priority[i] > priority[best]
+                    || (priority[i] == priority[best] && token[i] < token[best]))
+                best = i;
+        }
+        return best;                             // -1 if queue is empty
+    }
+
+    public static void main(String[] args) {
+        String[] slots = {"P001", null};
+        System.out.println("Allocated index: " + allocate(slots, "P002"));
+        System.out.println("When full: " + allocate(slots, "P003"));
+        int[] pr = {10, 100, 50, 100};
+        int[] tk = {1, 2, 3, 4};
+        System.out.println("Next token: " + tk[selectNext(pr, tk, 4)]);
+        System.out.println("Empty queue: " + selectNext(pr, tk, 0));
+    }
+}
