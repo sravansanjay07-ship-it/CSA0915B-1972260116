@@ -1,0 +1,36 @@
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+
+public class Q2 {
+    public static void main(String[] args) {
+        String patientId = "P001";
+        int age = Integer.parseInt("67");                 // String to int
+        LocalDateTime when = LocalDateTime.parse("2027-01-04T09:30");
+        int token = 101;
+        BigDecimal fee = new BigDecimal("300.00");
+        boolean paid = false;
+
+        String[] doctors = {"Dr. Meena", "Dr. Arun"};
+        String[][] slots = {{"09:00", "09:30", "10:00"}, {"11:00", "11:30"}}; // jagged
+        String[][] booked = {new String[3], new String[2]};
+        String[] waiting = new String[5];
+        booked[0][1] = patientId;
+        waiting[0] = patientId;
+
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Invalid age");
+        System.out.println(patientId + " age=" + age + " token=" + token + " at " + when
+                + " fee=" + fee + " paid=" + paid);
+        for (int d = 0; d < doctors.length; d++)
+            for (int s = 0; s < slots[d].length; s++)
+                System.out.println(doctors[d] + " " + slots[d][s] + " "
+                        + (booked[d][s] == null ? "FREE" : booked[d][s]));
+
+        System.out.println("double: 0.1+0.2 = " + (0.1 + 0.2));
+        System.out.println("BigDecimal: " + new BigDecimal("0.1").add(new BigDecimal("0.2")));
+        int max = Integer.MAX_VALUE;
+        System.out.println("int overflow: " + (max + 1));
+        System.out.println("10% off: " + fee.multiply(new BigDecimal("0.90"))
+                .setScale(2, RoundingMode.HALF_UP));
+    }
+}
