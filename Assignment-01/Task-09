@@ -1,0 +1,88 @@
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Q9 {
+    static void attempt(String label, Runnable action) {
+        try {
+            action.run();
+            System.out.println(label + ": accepted");
+        } catch (RuntimeException e) {
+            System.out.println(label + ": rejected (" + e.getMessage() + ")");
+        }
+    }
+
+    public static void main(String[] args) {
+        Patient p1 = new Patient("P001", "Ravi", 25);
+        Patient p2 = new Patient("P002", "Asha", 68);
+        Doctor d = new Doctor("D01", "Meena", new BigDecimal("300"));
+        AppointmentService service = new AppointmentService();
+
+        attempt("Age 121", () -> new Patient("P003", "A", 121));
+        attempt("Blank ID", () -> new Patient(" ", "A", 20));
+        attempt("Negative fee", () -> d.setFee(new BigDecimal("-1")));
+        attempt("First booking", () -> service.book(p1, d, "09:00"));
+        attempt("Conflicting booking", () -> service.book(p2, d, "09:00"));
+        attempt("Next slot", () -> service.book(p2, d, "09:30"));
+    }
+}
+
+class Patient {
+    private final String id;
+    private final String name;
+    private int age;
+
+    public Patient(String id, String name, int age) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Blank ID");
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Blank name");
+        this.id = id;
+        this.name = name;
+        setAge(age);
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public int getAge() { return age; }
+
+    public void setAge(int age) {
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Invalid age");
+        this.age = age;
+    }
+}
+
+class Doctor {
+    private final String id;
+    private final String name;
+    private BigDecimal fee;
+
+    public Doctor(String id, String name, BigDecimal fee) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Blank ID");
+        this.id = id;
+        this.name = name;
+        setFee(fee);
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public BigDecimal getFee() { return fee; }
+
+    public void setFee(BigDecimal fee) {
+        if (fee == null || fee.signum() < 0)
+            throw new IllegalArgumentException("Negative or missing fee");
+        this.fee = fee;
+    }
+}
+
+record Appointment(Patient patient, Doctor doctor, String slot) { }
+
+class AppointmentService {
+    private final List<Appointment> appointments = new ArrayList<>();
+
+    public void book(Patient patient, Doctor doctor, String slot) {
+        for (Appointment a : appointments) {
+            if (a.slot().equals(slot) && (a.doctor() == doctor || a.patient() == patient))
+                throw new IllegalStateException("Conflicting appointment");
+        }
+        appointments.add(new Appointment(patient, doctor, slot));
+    }
+}
