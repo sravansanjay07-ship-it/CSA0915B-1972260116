@@ -1,0 +1,38 @@
+public class Q8 {
+    public static void main(String[] args) {
+        Visit v = new Consultation("P001", 300);
+        System.out.println(v.describe());
+        Consultation c = (Consultation) v;
+        System.out.println(c.receipt());
+        c.send("Token 1 is ready");
+    }
+}
+
+abstract class Visit {
+    protected final String patientId;
+    Visit(String patientId) { this.patientId = patientId; }
+    abstract String type();
+    String describe() { return type() + " visit for " + patientId; }
+}
+
+interface Payable {
+    double amountDue();
+    default String receipt() { return "Amount due: Rs." + amountDue(); }
+}
+
+interface Notifiable {
+    void send(String message);
+}
+
+class Consultation extends Visit implements Payable, Notifiable {
+    private final double fee;
+    Consultation(String patientId, double fee) {
+        super(patientId);
+        this.fee = fee;
+    }
+    @Override String type() { return "Consultation"; }
+    @Override public double amountDue() { return fee; }
+    @Override public void send(String message) {
+        System.out.println("SMS to " + patientId + ": " + message);
+    }
+}
